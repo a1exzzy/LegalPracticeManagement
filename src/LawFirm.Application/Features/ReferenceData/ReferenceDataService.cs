@@ -36,24 +36,45 @@ public class ReferenceDataService : IReferenceDataService
         //用lambda 先找同request的type，然后名字trim首尾空格并且 tolower以防止意义一样 
         //查找是否nameExist
         //因为anyasync是一个异步方法所以要加 await
-        var nameExist =await _db.ReferenceDataItems.AnyAsync(x => x.Type == x.Type && x.Name.ToLower() == request.Name.Trim().ToLower());
+        var nameExist = await GetQuery(request.Type).AnyAsync(x =>  x.Name.ToLower() == request.Name.Trim().ToLower());
+
+        //var nameExist =await _db.ReferenceDataItems.AnyAsync(x => x.Type == x.Type && x.Name.ToLower() == request.Name.Trim().ToLower());
 
         //如果存在名字 就报错Error.Conflict（业务冲突错误 ➔ 对应 HTTP 409)
         if (nameExist)return Error.Conflict($"Name: {request.Name} has already exist");
 
-        //create(string name, string code, int displayOrder, bool isActive, ReferenceDataType type)
-        var item = ReferenceDataItem.Create(
-            request.Name,
-            request.Code,
-            request.DisplayOrder,
-            request.IsActive,
-            request.Type
-        );
+        ReferenceEntityBase entity = request.Type switch
+        {
+            ReferenceDataType.PracticeAreas => new PracticeArea(),
+            ReferenceDataType.MatterTypes => new MatterType(),
+            ReferenceDataType.TaskPriorities => new TaskPriority(),
+            ReferenceDataType.DocumentCategories => new DocumentCategory(),
+            _ => throw new ArgumentOutOfRangeException(nameof(request.Type), $"Unsupported reference data type: {request.Type}")
+        };
 
-        _db.ReferenceDataItems.Add(item);
+        entity.Name = request.Name.Trim();
+        entity.Code = request.Code?.Trim();
+        entity.DisplayOrder = request.DisplayOrder;
+        entity.IsActive = request.IsActive;
+
+        GetDbSet(request.Type).Add(entity);
         await _db.SaveChangesAsync();
 
-        return item.ToDto();
+        return entity.ToDto(request.Type);
+
+        // //create(string name, string code, int displayOrder, bool isActive, ReferenceDataType type)
+        // var item = ReferenceDataItem.Create(
+        //     request.Name,
+        //     request.Code,
+        //     request.DisplayOrder,
+        //     request.IsActive,
+        //     request.Type
+        // );
+
+        // _db.ReferenceDataItems.Add(item);
+        // await _db.SaveChangesAsync();
+
+        // return item.ToDto();
 
     }
 
@@ -76,15 +97,28 @@ public class ReferenceDataService : IReferenceDataService
           
         return null;
     }
+    private IQueryable<ReferenceEntityBase> GetQuery(ReferenceDataType type) => type switch
+    {
+        ReferenceDataType.PracticeAreas => _db.PracticeAreas,
+        ReferenceDataType.MatterTypes => _db.MatterTypes,
+        ReferenceDataType.TaskPriorities => _db.TaskPriorities,
+        ReferenceDataType.DocumentCategories => _db.DocumentCategories,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), $"Unsupported reference data type: {type}")
+    };
 
+    private DbSet<ReferenceEntityBase> GetDbSet(ReferenceDataType type)
+    {
+        // 若 EF Core 无法直接将派生 DbSet 转为 DbSet<ReferenceEntityBase>，可在 CreateAsync 里直接 switch 添加
+        throw new NotSupportedException("Use specific DbSet per ReferenceDataType.");
+    }
 
 
 
 
 //禁/启：停用或恢复（替代“删”）
-    public async Task<Result> DeactiveAsync(int id)
+    public async Task<Result> DeactivateAsync(ReferenceDataType type, int id)
     {
-        var item = await _db.ReferenceDataItems.FirstOrDefaultAsync(x => x.Id == id);
+        var item = await GetQuery(type).FirstOrDefaultAsync(x => x.Id == id);
         if(item is null)
         {
             return Result.Failure(Error.NotFound($"ReferenceDataItem",id));
@@ -96,9 +130,9 @@ public class ReferenceDataService : IReferenceDataService
 
     }
 
-    public async Task<Result> ActivateAsync(int id)
+    public async Task<Result> ActivateAsync(ReferenceDataType type,int id)
     {
-        var item = await _db.ReferenceDataItems.FirstOrDefaultAsync(x => x.Id == id);
+        var item = await GetQuery(type).FirstOrDefaultAsync(x => x.Id == id);
         if(item is null)
         {
             return Result.Failure(Error.NotFound($"ReferenceDataItem",id));
@@ -112,10 +146,11 @@ public class ReferenceDataService : IReferenceDataService
 
 
     //改：更新字典项
-    public async Task<Result<ReferenceDataDto>> UpdateAsync(int id,  UpdateReferenceDataCommand request)
+    public async Task<Result<ReferenceDataDto>> UpdateAsync(ReferenceDataType type, int id,  UpdateReferenceDataCommand request)
     {
         //1.先找有米有
-        var item = await _db.ReferenceDataItems.FindAsync(id);
+        
+        var item = await GetQuery(type).FirstOrDefaultAsync(x => x.Id == id);
         if(item == null)
         {
             return Error.NotFound($"ReferenceData: {id} was not found",id);
@@ -129,49 +164,50 @@ public class ReferenceDataService : IReferenceDataService
             return Error.Validation("Reference Data Type is required ");
         //3.查name重复
 
-        var nameExist =await _db.ReferenceDataItems.AnyAsync(x => x.Type == x.Type && x.Name.ToLower() == request.Name.Trim().ToLower());
+        var nameExist =await GetQuery(type).AnyAsync(x => x.Name.ToLower() == request.Name.Trim().ToLower());
 
         //如果存在名字 就报错Error.Conflict（业务冲突错误 ➔ 对应 HTTP 409)
         if (nameExist)return Error.Conflict($"Name: {request.Name} has already exist");
 
         // 4.update
-        item.Name = request.Name;
+        item.Name = request.Name.Trim();;
         item.Code = request.Code;
         item.DisplayOrder = request.DisplayOrder;
         item.IsActive = request.IsActive;
-        item.Type = request.Type;
-
+        
         await _db.SaveChangesAsync();
-        return item.ToDto();
+        return item.ToDto(type);
 
     }
 
 
 //查：获取单个
-    public async Task<Result<ReferenceDataDto>> GetByIdAsync(int id)
+    public async Task<Result<ReferenceDataDto>> GetByIdAsync(ReferenceDataType type, int id)
     {
-        var item = await _db.ReferenceDataItems.FindAsync(id);
+        var item = await GetQuery(type)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id);
         if(item == null)
         {
-            return Error.NotFound("ReferenceDataItem", id);
+            return Error.NotFound(type.ToString(), id);
         }
 
-        return item.ToDto();
+        return item.ToDto(type);
     }
 
     //查获取列表
     public async Task<List<ReferenceDataDto>> ListByTypeAsync(ReferenceDataType type)
     {
         //从数据库查出来的 list，里面的元素类型是 ReferenceData
-        var list = await _db.ReferenceDataItems
-        .Where(x => x.Type == type && x.IsActive)
+        var list = await GetQuery(type)
+        .Where(x => x.IsActive)
         .OrderBy(x =>x.DisplayOrder)
         //.ThenBy(x => x.Name) // 如果排序值一样，按名字字母顺序兜底
         .ToListAsync();
 
         //方法的返回值要求是 List<ReferenceDataDto>（数据传输对象列表）
         //必须通过 .Select(x => x.ToDto())
-        return list.Select(x => x.ToDto()).ToList();
+        return list.Select(x => x.ToDto(type )).ToList();
     }
 
 

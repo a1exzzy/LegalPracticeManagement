@@ -11,16 +11,16 @@ public interface IReferenceDataService
     Task<Result<ReferenceDataDto>>CreateAsync(CreateReferenceDataCommand request);
     
     //禁/启：停用或恢复（替代“删”）
-    Task<Result> DeactiveAsync(int id);
-    Task<Result> ActivateAsync(int id);
+    Task<Result> DeactivateAsync(ReferenceDataType Type, int id);
+    Task<Result> ActivateAsync(ReferenceDataType Type, int id);
     //改：更新字典项
-    Task<Result<ReferenceDataDto>> UpdateAsync(int id, UpdateReferenceDataCommand request);
+    Task<Result<ReferenceDataDto>> UpdateAsync(ReferenceDataType Type, int id, UpdateReferenceDataCommand request);
 
     //查：获取列表 用户在填表单时，前端需要把某个分类（比如“实践领域”）的所有选项一次性拉取下来渲染成下拉菜单。
     Task<List<ReferenceDataDto>> ListByTypeAsync(ReferenceDataType type);
 
     //查：根据 ID 获取单个字典详情
-    Task<Result<ReferenceDataDto>> GetByIdAsync(int id);
+    Task<Result<ReferenceDataDto>> GetByIdAsync(ReferenceDataType Type, int id);
     
 
     

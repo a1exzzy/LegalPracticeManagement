@@ -33,9 +33,9 @@ namespace LawFirm.Api.Controllers
 
         //Task<Result<ReferenceDataDto>> GetByIdAsync(int id);
         [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetById(int id)
+        public async Task<IActionResult> GetById(ReferenceDataType type, int id)
         {
-            var result = await _referenceDataService.GetByIdAsync(id);
+            var result = await _referenceDataService.GetByIdAsync(type, id);
 
             //如果 result.IsSuccess 为真（查到了/成功了），就返回 Ok(result.Value)；否则（没查到/失败了），就返回 NotFound(result.Error)。
             return result.IsSuccess ? Ok(result.Value) : NotFound(result.Error);
@@ -65,16 +65,16 @@ namespace LawFirm.Api.Controllers
         //Task<Result> ActivateAsync(int id);
         //成功返回204 No Content（无内容） 状态码响应体（Body）是空的，只告诉前端：“请求成功处理，一切正常”
         //失败 则可能是 没找到id对应的
-        [HttpPost("{id:int}/deactive")]
-        public async Task<IActionResult> Deactive (int id)
+        [HttpPost("{id:int}/deactivate")]
+        public async Task<IActionResult> Deactivate (ReferenceDataType type, int id)
         {
-            var result = await _referenceDataService.DeactiveAsync(id);
+            var result = await _referenceDataService.DeactivateAsync(type, id);
             return result.IsSuccess ? NoContent() : NotFound(result.Error);
         }
         [HttpPost("{id:int}/activate")]
-        public async Task<IActionResult> Activate (int id)
+        public async Task<IActionResult> Activate (ReferenceDataType type, int id)
         {
-            var result = await _referenceDataService.ActivateAsync(id);
+            var result = await _referenceDataService.ActivateAsync(type, id);
             return result.IsSuccess ? NoContent() : NotFound(result.Error);
         }
 
@@ -84,9 +84,9 @@ namespace LawFirm.Api.Controllers
         //正常返回value
         //错误 可能是conflict或者没找到这个id或者badrequest
         [HttpPost("{id:int}")]
-        public async Task<IActionResult> Update (int id, [FromBody]UpdateReferenceDataCommand request)
+        public async Task<IActionResult> Update (ReferenceDataType type, int id, [FromBody]UpdateReferenceDataCommand request)
         {
-            var result = await _referenceDataService.UpdateAsync(id,request);
+            var result = await _referenceDataService.UpdateAsync(type,id,request);
             if(result.IsSuccess)
                 return Ok(result.Value);
             if(result.Error?.Code == "conflict")
