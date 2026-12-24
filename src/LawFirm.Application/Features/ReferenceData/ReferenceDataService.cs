@@ -57,25 +57,10 @@ public class ReferenceDataService : IReferenceDataService
         entity.DisplayOrder = request.DisplayOrder;
         entity.IsActive = request.IsActive;
 
-        GetDbSet(request.Type).Add(entity);
+        _db.Add(entity); 
         await _db.SaveChangesAsync();
 
         return entity.ToDto(request.Type);
-
-        // //create(string name, string code, int displayOrder, bool isActive, ReferenceDataType type)
-        // var item = ReferenceDataItem.Create(
-        //     request.Name,
-        //     request.Code,
-        //     request.DisplayOrder,
-        //     request.IsActive,
-        //     request.Type
-        // );
-
-        // _db.ReferenceDataItems.Add(item);
-        // await _db.SaveChangesAsync();
-
-        // return item.ToDto();
-
     }
 
     //辅助方法to validate create在企业级开发中，最和谐的写法是把它们拆开保持 static：只负责基础的、不需要查数据库的格式校验（比如 Name 是否为空、Enum 是否合法）。
@@ -146,10 +131,10 @@ public class ReferenceDataService : IReferenceDataService
 
 
     //改：更新字典项
-    public async Task<Result<ReferenceDataDto>> UpdateAsync(ReferenceDataType type, int id,  UpdateReferenceDataCommand request)
+    public async Task<Result<ReferenceDataDto>> UpdateAsync(int id,  UpdateReferenceDataCommand request)
     {
         //1.先找有米有
-        
+        ReferenceDataType type = request.Type;
         var item = await GetQuery(type).FirstOrDefaultAsync(x => x.Id == id);
         if(item == null)
         {
@@ -164,7 +149,7 @@ public class ReferenceDataService : IReferenceDataService
             return Error.Validation("Reference Data Type is required ");
         //3.查name重复
 
-        var nameExist =await GetQuery(type).AnyAsync(x => x.Name.ToLower() == request.Name.Trim().ToLower());
+        var nameExist =await GetQuery(type).AnyAsync(x => x.Id != id && x.Name.Trim().ToLower() == request.Name.Trim().ToLower());
 
         //如果存在名字 就报错Error.Conflict（业务冲突错误 ➔ 对应 HTTP 409)
         if (nameExist)return Error.Conflict($"Name: {request.Name} has already exist");
@@ -198,6 +183,7 @@ public class ReferenceDataService : IReferenceDataService
     //查获取列表
     public async Task<List<ReferenceDataDto>> ListByTypeAsync(ReferenceDataType type)
     {
+        
         //从数据库查出来的 list，里面的元素类型是 ReferenceData
         var list = await GetQuery(type)
         .Where(x => x.IsActive)
@@ -210,23 +196,6 @@ public class ReferenceDataService : IReferenceDataService
         return list.Select(x => x.ToDto(type )).ToList();
     }
 
-
-
-/*
-    //增：创建新字典项
-    Task CreateAsync(CreateReferenceDataCommand request);
-    //禁/启：停用或恢复（替代“删”）
-    Task<Result>DeactiveAsync(int id);
-    Task<Result> ActivateAsync(int id);
-    //改：更新字典项
-    Task<Result<ReferenceDataDto>> UpdateAsync(int id, UpdateReferenceDataCommand request);
-
-    //查：获取列表 用户在填表单时，前端需要把某个分类（比如“实践领域”）的所有选项一次性拉取下来渲染成下拉菜单。
-    Task<List<ReferenceDataDto>> ListByTypeAsync(ReferenceDataType type);
-
-    //查：根据 ID 获取单个字典详情
-    Task<Result<ReferenceDataDto>> GetByIdAsync(int id);
-    */
 
 }
 
