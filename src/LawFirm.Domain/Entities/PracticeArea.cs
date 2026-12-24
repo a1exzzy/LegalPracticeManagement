@@ -2,8 +2,7 @@ using System;
 
 namespace LawFirm.Domain.Entities;
 
-public class PracticeArea
+public class PracticeArea : ReferenceEntityBase
 {
-    public int Id { get; private set; } 
-    public string Name { get; set; } = string.Empty;
+    
 }

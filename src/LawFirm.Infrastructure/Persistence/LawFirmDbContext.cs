@@ -18,9 +18,14 @@ public sealed class LawFirmDbContext : DbContext
     public DbSet<ClientContact> ClientContacts => Set<ClientContact>();
     
     //加上reference
-    public DbSet<ReferenceDataItem> ReferenceDataItems => Set<ReferenceDataItem>();
-    //加上Intake
+    //public DbSet<ReferenceDataItem> ReferenceDataItems => Set<ReferenceDataItem>();
+    public DbSet<PracticeArea> PracticeAreas => Set<PracticeArea>();
+    public DbSet<MatterType> MatterTypes => Set<MatterType>();
+    public DbSet<TaskPriority> TaskPriorities => Set<TaskPriority>();
+    public DbSet<DocumentCategory> DocumentCategories => Set<DocumentCategory>();
+//加上Intake
     public DbSet<Intake> Intakes => Set<Intake>();
+
 
     private static readonly DateTimeOffset SeedDate = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -128,10 +133,10 @@ public sealed class LawFirmDbContext : DbContext
         });
 
         // 2. 新增 ReferenceDataItem 的 Fluent API 配置与种子数据 
-        modelBuilder.Entity<ReferenceDataItem>(entity =>
-        {
-            modelBuilder.Entity<ReferenceDataItem>().HasKey(r => r.Id);
-        });
+        // modelBuilder.Entity<ReferenceDataItem>(entity =>
+        // {
+        //     modelBuilder.Entity<ReferenceDataItem>().HasKey(r => r.Id);
+        // });
 
         base.OnModelCreating(modelBuilder);
 
@@ -141,6 +146,25 @@ public sealed class LawFirmDbContext : DbContext
             modelBuilder.Entity<Intake>().HasKey(i => i.Id);
             
         });
+
+        // base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<PracticeArea>(entity =>
+        {
+            entity.ToTable("Reference_PracticeAreas");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            entity.Property(x => x.Code).HasMaxLength(50);
+            entity.Property(x => x.DisplayOrder).IsRequired();
+            entity.Property(x => x.IsActive).IsRequired();
+            entity.HasIndex(x => x.IsActive);
+        });
+        
+
+
+            
+
+
     }
 
 }
