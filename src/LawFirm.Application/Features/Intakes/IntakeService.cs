@@ -66,15 +66,35 @@ public class IntakeService : IIntakeService
     // Prospective Client Name is required
     // Practice Area is required
     // Legal Issue Summary is required
+    //注意 业务中 create并不是要求 所有参数都写上
     
     public async Task<Result<IntakeDetailDto>> CreateAsync (CreateIntakeRequest request)
     {
+        //1. 辅助方法ValidateCreate静态查找Prospective Client Name is required，Legal
         if (ValidateCreate(request) is { } error)
             return error;
-        //if practicearea exist
 
+        //2. if practicearea exist, 直接查 _db.PracticeAreas id存在 且 这个practicearea是active的 返回的是bool
+        var practiceAreaExists = await _db.PracticeAreas
+            .AsNoTracking()
+            .AnyAsync(p => p.Id == request.PracticeAreaId && p.IsActive);
 
+        if (!practiceAreaExists)
+            return Error.Validation("Invalid or inactice Practice Area");
         
+        //3. 辅助方法 Generate IntakeNumber/Code 参考Client
+        var intakeNumber = await GenerateIntakeNumberAsync();
+        var now = DateTimeOffset.UtcNow;
+
+        //4.新建intake 并且补充参数
+        var intake = Intake.Create(intakeNumber, request.ProspectiveClientName,request.PracticeAreaId,request.Summary!);
+        intake.ApplyCommonFields(
+            request.Status,request.ClientTypeGuess,request.PrimaryEmail,request.PrimaryPhone,request.Urgency,request.AssignedReviewerId,request.SourceOfEnquiry,request.OpposingParty,request.ConsultationDate,notes: null);//这里notes其实createrequest 没有 所以null
+        
+        _db.Intakes.Add(intake);
+        await _db.SaveChangesAsync();
+        
+        return intake.ToDetail();
     }
     Task<Result<IntakeDetailDto>> UpdateAsync (UpdateIntakeRequest request);
     Task<Result<ConvertIntakeResultDto>> ConvertAsync (ConvertIntakeRequest request);
@@ -94,5 +114,26 @@ public class IntakeService : IIntakeService
             return Error.Validation("Practice Area is required");
         }
         return null;
+    }
+
+    private async Task<string> GenerateIntakeNumberAsync() // 异步生成本年度唯一的 Intake 业务编号（如 INT-2026-000001）
+    {
+        var prefix = $"INT-{DateTimeOffset.UtcNow.Year}-"; // 拼出当年前缀，例如 "INT-2026-"
+
+        var lastNumberThisYear = await _db.Intakes // 查询 Intakes 表（注意：这里变量名存的是上一个编号字符串）
+            .AsNoTracking() // 只读查询，不让 EF Core 追踪结果
+            .Where(i => i.IntakeNumber.StartsWith(prefix)) // 只筛选出今年开头的编号
+            .OrderByDescending(i => i.IntakeNumber) // 按编号倒序排列，让最大的排在最前面
+            .Select(i => i.IntakeNumber) // 只投影出 IntakeNumber 字符串列，减少传输数据
+            .FirstOrDefaultAsync(); // 异步取最大的一条；若今年还没有记录则为 null
+
+        var nextNumber = 1; // 默认从 1 开始编号
+        if (lastNumberThisYear is not null && // 如果今年已经有编号
+            int.TryParse(lastNumberThisYear[prefix.Length..], out var lastNumber)) // 用范围切片去掉前缀，尝试把后面的数字解析成 int
+        {
+            nextNumber = lastNumber + 1; // 解析成功则序号 +1
+        }
+
+        return $"{prefix}{nextNumber:D6}"; // 重新拼回前缀和 6 位补零序号（如 INT-2026-000001）
     }
 }

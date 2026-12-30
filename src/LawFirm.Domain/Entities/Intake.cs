@@ -5,11 +5,12 @@ namespace LawFirm.Domain.Entities;
 
 public class Intake
 {
+    private Intake() { } //construnctor
     public int Id { get; private set; }
     public string IntakeNumber { get; set; }  = string.Empty;
     public string ProspectiveClientName { get; set; } = string.Empty; //required
     public int PracticeAreaId { get; set; }//required
-    public IntakeStatus Status = IntakeStatus.New;//required, default New
+    public IntakeStatus Status  { get; set; } = IntakeStatus.New;//required, default New
 
     public ClientType ClientTypeGuess { get; set; } //optional
     public string? PrimaryEmail { get; set; }
@@ -22,4 +23,22 @@ public class Intake
     public string? Summary { get; set; } = string.Empty;
     public string? Notes { get; set; } = string.Empty;
 
+    
+
+    public static Intake Create(
+        string intakeNumber,
+        string prospectiveClientName,
+        int practiceAreaId,
+        string summary)
+    {
+        var intake = new Intake
+        {
+            IntakeNumber = intakeNumber,
+            ProspectiveClientName = prospectiveClientName,
+            PracticeAreaId = practiceAreaId,
+            Summary = summary,
+            Status = IntakeStatus.New
+        };
+        return intake;
+    }
 }

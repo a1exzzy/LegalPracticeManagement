@@ -3,7 +3,6 @@ using LawFirm.Shared.Results;
 using LawFirm.Application.Features.Intakes.Dtos;
 
 namespace LawFirm.Application.Features.Intakes;
-
 public interface IIntakeService
 {
     Task<List<IntakeListDto>> ListAsync(IntakeListRequest request);
