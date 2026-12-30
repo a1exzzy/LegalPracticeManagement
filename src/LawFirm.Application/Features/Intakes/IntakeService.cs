@@ -84,19 +84,37 @@ public class IntakeService : IIntakeService
         
         //3. 辅助方法 Generate IntakeNumber/Code 参考Client
         var intakeNumber = await GenerateIntakeNumberAsync();
-        var now = DateTimeOffset.UtcNow;
+        //var now = DateTimeOffset.UtcNow;
 
         //4.新建intake 并且补充参数
         var intake = Intake.Create(intakeNumber, request.ProspectiveClientName,request.PracticeAreaId,request.Summary!);
-        intake.ApplyCommonFields(
+        intake.ApplyCommonFields(request.Summary,
             request.Status,request.ClientTypeGuess,request.PrimaryEmail,request.PrimaryPhone,request.Urgency,request.AssignedReviewerId,request.SourceOfEnquiry,request.OpposingParty,request.ConsultationDate,notes: null);//这里notes其实createrequest 没有 所以null
         
         _db.Intakes.Add(intake);
         await _db.SaveChangesAsync();
-        
+
         return intake.ToDetail();
     }
-    Task<Result<IntakeDetailDto>> UpdateAsync (UpdateIntakeRequest request);
+    public async Task<Result<IntakeDetailDto>> UpdateAsync (int id, UpdateIntakeRequest request){
+        //validation 必须要有status
+        if (!Enum.IsDefined(request.Status))
+            return Error.Validation("Intake status is requied when updating");
+        //我感觉还得验证reviewer但是暂时先这样
+        
+        var intake = await _db.Intakes.FirstOrDefaultAsync(i => i.Id==id);
+
+        //intake不能不存在
+        if (intake is null)
+            return Error.NotFound("Intake", id);
+
+        intake.ApplyUpdateFields(
+            request.Status,request.AssignedReviewerId,request.Urgency,request.ConsultationDate,notes: null);
+        await _db.SaveChangesAsync();
+
+        return intake.ToDetail();
+    }
+
     Task<Result<ConvertIntakeResultDto>> ConvertAsync (ConvertIntakeRequest request);
 
     private static Error? ValidateCreate(CreateIntakeRequest request)

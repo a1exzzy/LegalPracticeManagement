@@ -62,7 +62,6 @@ public record CreateIntakeRequest(
 public record UpdateIntakeRequest(
     IntakeStatus Status,
     int AssignedReviewerId,
-    string? AssignedReviewerName,
     int PracticeAreaId,
     string? Summary,
     string? Urgency,
