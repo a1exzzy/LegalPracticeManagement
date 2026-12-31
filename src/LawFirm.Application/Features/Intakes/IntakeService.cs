@@ -115,7 +115,7 @@ public class IntakeService : IIntakeService
         return intake.ToDetail();
     }
 
-    Task<Result<ConvertIntakeResultDto>> ConvertAsync (ConvertIntakeRequest request);
+    //Task<Result<ConvertIntakeResultDto>> ConvertAsync (ConvertIntakeRequest request);
 
     private static Error? ValidateCreate(CreateIntakeRequest request)
     {
