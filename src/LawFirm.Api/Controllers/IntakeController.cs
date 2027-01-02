@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace LawFirm.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/intakes")]
 public class IntakeController : ControllerBase
 {
     private readonly IIntakeService _intakeService;
@@ -16,7 +16,7 @@ public class IntakeController : ControllerBase
     }
 
     //List
-    [HttpGet]
+    [HttpGet("List")]
     public async Task<IActionResult> List([FromQuery] IntakeListRequest request)
     {
         var result = await _intakeService.ListAsync(request);

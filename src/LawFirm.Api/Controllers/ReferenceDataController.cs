@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LawFirm.Api.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/referenceData")]
     [ApiController]
     //[Authorize(Roles = AppRoles.SystemAdmin)] //如果整个 Controller 里的接口都只给SystemAdmin 
     public class ReferenceDataController : ControllerBase

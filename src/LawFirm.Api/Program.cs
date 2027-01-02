@@ -4,11 +4,13 @@ using LawFirm.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using LawFirm.Application.Features.ReferenceData;
+using LawFirm.Application.Features.Intakes;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<IReferenceDataService, ReferenceDataService>();
+builder.Services.AddScoped<IIntakeService, IntakeService>();
 
 var dbProvider = builder.Configuration["Database:Provider"] ?? "SqlServer";
 builder.Services.AddDbContext<LawFirmDbContext>(options =>
